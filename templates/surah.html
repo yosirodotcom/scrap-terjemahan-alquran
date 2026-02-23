@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ data.name }} - Translation</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .verse-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            border-left: 4px solid var(--accent);
+            display: flex;
+            gap: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: all 0.2s;
+        }
+
+        .verse-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+        }
+
+        .verse-number {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--accent);
+            min-width: 40px;
+        }
+
+        .verse-text {
+            font-size: 1.1rem;
+            line-height: 1.8;
+            color: var(--text-main);
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            color: var(--text-muted);
+            text-decoration: none;
+            margin-bottom: 2rem;
+            transition: color 0.2s;
+            font-weight: 600;
+            padding: 0.5rem 1rem;
+            background: var(--card-bg);
+            border-radius: 8px;
+        }
+
+        .back-link:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container" style="max-width: 800px;">
+        <a href="/" class="back-link">
+            ← Back to Dashboard
+        </a>
+
+        <header style="text-align: left; margin-bottom: 3rem;">
+            <h1 style="font-size: 2rem;">{{ data.name }}</h1>
+            <p style="color: var(--text-muted); margin-top: 0.5rem;">Source: <a href="{{ data.url }}" target="_blank"
+                    style="color: var(--accent); text-decoration: none;">TafsirWeb</a></p>
+        </header>
+
+        <div id="hidden-banner" class="hidden-banner" style="display: none;">
+            <span id="hidden-count-text"></span>
+            <div style="display: flex; gap: 10px;">
+                <button onclick="showHidden()" class="btn btn-sm">Show Hidden</button>
+                <button onclick="resetBookmark()" class="btn btn-sm btn-outline">Clear Bookmark</button>
+            </div>
+        </div>
+
+        <div class="verses" style="padding-bottom: 4rem;">
+            {% for verse in data.verses %}
+            <div class="verse-card" id="verse-{{ loop.index }}">
+                <div class="verse-number">{{ loop.index }}</div>
+                <div class="verse-text">{{ verse }}</div>
+                <div class="bookmark-btn" id="bookmark-btn-{{ loop.index }}" onclick="saveBookmark({{ loop.index }})"
+                    title="Bookmark this verse">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"></path>
+                    </svg>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <script>
+        const surahId = {{ surah_id }};
+        const totalVerses = {{ data.verses| length }};
+
+        let bookmarkedVerse = parseInt(localStorage.getItem(`bookmark_${surahId}`));
+
+        function saveBookmark(verseNum) {
+            localStorage.setItem(`bookmark_${surahId}`, verseNum);
+            bookmarkedVerse = verseNum;
+            updateUI();
+        }
+
+        function resetBookmark() {
+            localStorage.removeItem(`bookmark_${surahId}`);
+            bookmarkedVerse = null;
+            updateUI();
+        }
+
+        function showHidden() {
+            for (let i = 1; i <= totalVerses; i++) {
+                document.getElementById(`verse-${i}`).style.display = 'flex';
+            }
+            document.getElementById('hidden-banner').style.display = 'none';
+
+            if (bookmarkedVerse) {
+                document.getElementById(`verse-${bookmarkedVerse}`).scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        }
+
+        function updateUI() {
+            let hiddenCount = 0;
+
+            for (let i = 1; i <= totalVerses; i++) {
+                const card = document.getElementById(`verse-${i}`);
+                const btn = document.getElementById(`bookmark-btn-${i}`);
+
+                if (bookmarkedVerse && i < bookmarkedVerse) {
+                    card.style.display = 'none';
+                    hiddenCount++;
+                } else {
+                    card.style.display = 'flex';
+                }
+
+                if (bookmarkedVerse === i) {
+                    btn.classList.add('bookmarked-active');
+                    btn.style.fill = 'currentColor';
+                    card.classList.add('bookmarked-card');
+                } else {
+                    btn.classList.remove('bookmarked-active');
+                    btn.style.fill = 'none';
+                    card.classList.remove('bookmarked-card');
+                }
+            }
+
+            const banner = document.getElementById('hidden-banner');
+            if (hiddenCount > 0) {
+                banner.style.display = 'flex';
+                document.getElementById('hidden-count-text').innerHTML = `<strong>${hiddenCount}</strong> previous verses are hidden. Resuming from chapter...`;
+            } else {
+                banner.style.display = 'none';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', updateUI);
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Bookmarks - Translation</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            color: var(--text-muted);
+            text-decoration: none;
+            margin-bottom: 2rem;
+            transition: color 0.2s;
+            font-weight: 600;
+            padding: 0.5rem 1rem;
+            background: var(--card-bg);
+            border-radius: 8px;
+        }
+
+        .back-link:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .bookmark-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .bookmark-item {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-decoration: none;
+            color: var(--text-main);
+            transition: all 0.3s;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .bookmark-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+            border-color: rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .bookmark-info h3 {
+            margin: 0 0 0.5rem 0;
+            color: var(--accent);
+        }
+
+        .bookmark-info p {
+            margin: 0;
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-muted);
+            background: var(--card-bg);
+            border-radius: 12px;
+            border: 1px dashed rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container" style="max-width: 800px;">
+        <a href="/" class="back-link">
+            ← Back to Dashboard
+        </a>
+
+        <header style="text-align: left; margin-bottom: 3rem;">
+            <h1 style="font-size: 2.2rem;">My Bookmarks</h1>
+            <p style="color: var(--text-muted); margin-top: 0.5rem;">Resume reading from exactly where you left off.</p>
+        </header>
+
+        <div id="loading" style="text-align: center; color: var(--text-muted);">
+            Loading your bookmarks...
+        </div>
+
+        <div id="bookmarks-container" class="bookmark-list" style="display: none;">
+            <!-- Bookmarks inserted here by JS -->
+        </div>
+
+        <div id="empty-state" class="empty-state" style="display: none;">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">🔖</div>
+            <h3 style="margin: 0 0 0.5rem 0; color: var(--text-main);">No bookmarks yet</h3>
+            <p style="margin: 0;">Read a Surah and click the bookmark icon next to a verse to save your progress.</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // We need the surah names mapping to display them properly
+            const surahs = {{ surahs | tojson | safe
+        }};
+        const surahMap = {};
+        surahs.forEach(s => surahMap[s.id] = s.name);
+
+        const container = document.getElementById('bookmarks-container');
+        const emptyState = document.getElementById('empty-state');
+        const loading = document.getElementById('loading');
+
+        let hasBookmarks = false;
+
+        // Iterate through localStorage to find bookmarks
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key.startsWith('bookmark_')) {
+                const surahId = key.replace('bookmark_', '');
+                const verseNum = localStorage.getItem(key);
+                const surahName = surahMap[surahId] || `Surah ${surahId}`;
+
+                if (verseNum) {
+                    hasBookmarks = true;
+
+                    const a = document.createElement('a');
+                    a.href = `/surah/${surahId}`;
+                    a.className = 'bookmark-item';
+
+                    a.innerHTML = `
+                            <div class="bookmark-info">
+                                <h3>${surahName}</h3>
+                                <p>Surah ${surahId}</p>
+                            </div>
+                            <div class="status-badge status-scraped" style="align-self: center;">
+                                🔖 Verse ${verseNum}
+                            </div>
+                        `;
+
+                    container.appendChild(a);
+                }
+            }
+        }
+
+        loading.style.display = 'none';
+        if (hasBookmarks) {
+            container.style.display = 'flex';
+        } else {
+            emptyState.style.display = 'block';
+        }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TafsirWeb Scraper Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <div class="container">
+        <header style="display: flex; justify-content: space-between; align-items: flex-end;">
+            <div>
+                <h1>Quran Translation Scraper</h1>
+                <p style="color: var(--text-muted)">Scrape and read translations from TafsirWeb automatically.</p>
+            </div>
+            <a href="/bookmarks" class="btn btn-outline" style="text-decoration: none; margin-bottom: 1rem;">
+                <span style="margin-right: 0.5rem;">🔖</span>My Bookmarks
+            </a>
+        </header>
+
+
+
+        <div class="surah-grid" style="margin-top: 2rem;">
+            {% for surah in surahs %}
+            <a href="{% if surah.id in scraped_ids %}/surah/{{ surah.id }}{% else %}javascript:void(0);{% endif %}"
+                class="surah-card {% if surah.id not in scraped_ids %}unscraped-card{% endif %}"
+                id="card-{{ surah.id }}">
+                <div class="surah-number">Surah {{ surah.id }}</div>
+                <div class="surah-name">{{ surah.name }}</div>
+                <div class="status-badge {% if surah.id in scraped_ids %}status-scraped{% else %}status-pending{% endif %}"
+                    id="badge-{{ surah.id }}">
+                    {% if surah.id in scraped_ids %}Scraped
+                    {% else %}Pending{% endif %}
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const surahs = {{ surahs | tojson | safe
+        }};
+        for (const s of surahs) {
+            const b = localStorage.getItem(`bookmark_${s.id}`);
+            if (b) {
+                const badge = document.getElementById(`bookmark-badge-${s.id}`);
+                if (badge) {
+                    badge.innerText = `🔖 verse ${b}`;
+                    badge.style.display = 'block';
+                }
+            }
+        }
+        });
+    </script>
+</body>
+
+</html>
